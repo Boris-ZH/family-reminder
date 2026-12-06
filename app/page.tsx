@@ -1,6 +1,7 @@
 'use client'
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import NewYearLoader from '@/components/new-year/loader'
 import { createClient } from '@/lib/supabase'
 
 export default function Home() {
@@ -31,11 +32,5 @@ export default function Home() {
     checkUser()
   }, [router, supabase])
 
-  return (
-    <div className="min-h-screen bg-white flex items-center justify-center">
-      <div className="text-purple-600 text-xl font-bold animate-pulse">
-        Загрузка...
-      </div>
-    </div>
-  )
+  return <NewYearLoader subtitle="Проверяем вход…" />
 }

@@ -2,3 +2,99 @@
 
 /* 👇 Эта строка включает поддержку ручного переключения темной темы */
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* ===== Новогоднее оформление ===== */
+
+.ny-loader {
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(56, 189, 248, 0.22), transparent 65%),
+    radial-gradient(ellipse 70% 50% at 80% 110%, rgba(99, 102, 241, 0.22), transparent 70%),
+    #040c1c;
+}
+
+.ny-loader-title {
+  background: linear-gradient(
+    100deg,
+    #bae6fd 0%,
+    #ffffff 28%,
+    #7dd3fc 46%,
+    #e0f2fe 64%,
+    #93c5fd 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 26px rgba(125, 211, 252, 0.35))
+    drop-shadow(0 2px 2px rgba(2, 6, 23, 0.6));
+  animation: ny-shimmer 7s linear infinite;
+}
+
+.ny-loader-bar > span {
+  animation: ny-bar 1.6s ease-in-out infinite;
+}
+
+.ny-hat {
+  animation: ny-hat-bob 3.2s ease-in-out infinite;
+  transform-origin: 55% 92%;
+}
+
+.ny-light {
+  animation: ny-light 1.8s ease-in-out infinite;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes ny-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes ny-bar {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@keyframes ny-hat-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(3deg);
+  }
+}
+
+@keyframes ny-light {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ny-loader-title,
+  .ny-loader-bar > span,
+  .ny-hat,
+  .ny-light {
+    animation: none !important;
+  }
+}

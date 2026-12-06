@@ -22,6 +22,36 @@ NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<publishable/anon key>
 ```
 
+## Новогоднее оформление 🎄
+
+В декабре приложение одевается в новогодний вид — всё на Canvas, без внешних
+библиотек и картинок:
+
+- снегопад из голубых снежинок (лежит **ниже модалок**, поэтому в попапе
+  создания/правки события его не видно);
+- светящаяся гирлянда по рамке экрана;
+- маленькая шапка над активным табом — переезжает при переключении «Сегодня /
+  Завтра / Неделя / Месяц / Год»;
+- ёлочка вместо «+» на кнопке добавления события;
+- загрузочный экран с надписью «С Наступающим Новым Годом!».
+
+Оба canvas-эффекта рисуются в 30 fps, останавливаются на скрытой вкладке,
+уважают `prefers-reduced-motion: reduce` и отключаются одной переменной:
+
+```env
+NEXT_PUBLIC_NEWYEAR_EFFECTS=off
+```
+
+Локально:
+
+```bash
+# macOS / Linux / Git Bash
+NEXT_PUBLIC_NEWYEAR_EFFECTS=off npm run dev
+
+# PowerShell
+$env:NEXT_PUBLIC_NEWYEAR_EFFECTS='off'; npm run dev
+```
+
 ## Telegram-уведомления
 
 ### Что приходит
@@ -136,10 +166,24 @@ Cron-выражение `30 4 * * *` задано в UTC: 04:30 UTC = 08:30 UTC+
   `drop trigger telegram_events_notify on public.events;`
   (аналогично для `telegram_acknowledgements_notify`).
 
+## Деплой
+
+```bash
+git add -A
+git commit -m "Новогоднее оформление"
+git push origin main
+```
+
+Если репозиторий подключён к Vercel, пуш в `main` запускает деплой
+автоматически. Иначе: `npx vercel --prod` — и не забудьте переменные
+`NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_ANON_KEY` в настройках
+проекта Vercel.
+
 ## Структура
 
 ```
 app/                      страницы Next.js (auth, onboarding, dashboard)
+components/new-year/      снег, гирлянда, шапка, ёлка, загрузочный экран
 lib/                      клиент Supabase, звуки
 supabase/
   config.toml             verify_jwt=false для функций бота и уведомлений

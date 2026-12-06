@@ -1,6 +1,9 @@
 'use client'
-import { useEffect, useState, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useState, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import NewYearLoader from '@/components/new-year/loader'
+import SantaHat from '@/components/new-year/santa-hat'
+import NewYearTree from '@/components/new-year/tree'
 import { createClient } from '@/lib/supabase'
 import { playClickSound, playSuccessSound } from '@/lib/sound'
 
@@ -48,6 +51,34 @@ export default function DashboardPage() {
 
   const router = useRouter()
   const supabase = createClient()
+
+  // 👇 Новогодняя шапка над активным табом
+  const tabsWrapRef = useRef<HTMLDivElement | null>(null)
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+  const [hatLeft, setHatLeft] = useState<number | null>(null)
+
+  const placeHat = useCallback(() => {
+    const wrap = tabsWrapRef.current
+    const button = tabRefs.current[view]
+    if (!wrap || !button) return
+    const wrapRect = wrap.getBoundingClientRect()
+    const buttonRect = button.getBoundingClientRect()
+    setHatLeft(buttonRect.left - wrapRect.left + buttonRect.width / 2)
+  }, [view])
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(placeHat)
+    const onResize = () => placeHat()
+    window.addEventListener('resize', onResize)
+    // Шрифты и скролл могут сдвинуть табы уже после первого кадра.
+    const timer = window.setTimeout(placeHat, 200)
+    document.fonts?.ready.then(placeHat).catch(() => {})
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', onResize)
+      window.clearTimeout(timer)
+    }
+  }, [placeHat, loading])
 
   // 👇 Загрузка и применение темы
   useEffect(() => {
@@ -434,7 +465,7 @@ export default function DashboardPage() {
     return expanded.sort((a, b) => new Date(a.event_time).getTime() - new Date(b.event_time).getTime())
   }, [events, view])
 
-  if (loading) return <div className="min-h-screen bg-white dark:bg-slate-900 flex items-center justify-center text-gray-400 dark:text-slate-500">Загрузка...</div>
+  if (loading) return <NewYearLoader />
   if (error) return <div className="p-8 text-center text-red-500">{error}</div>
   if (!profile) return null
 
@@ -446,12 +477,12 @@ export default function DashboardPage() {
   const countCompleted = (event: any) => event.event_acknowledgements?.filter((ack: any) => ack.is_completed).length || 0
 
   return (
-    <div className="h-[100dvh] w-full overflow-y-auto bg-white dark:bg-slate-900 transition-colors duration-300 relative">
+    <div className="h-[100dvh] w-full overflow-y-auto bg-gradient-to-b from-sky-50 via-white to-white dark:from-slate-950 dark:via-slate-900 dark:to-slate-900 transition-colors duration-300 relative">
       <div className="max-w-md mx-auto p-4 pb-24 mt-6">
         
-        <div className="flex justify-between items-center mb-6 bg-slate-800 dark:bg-slate-950 p-4 rounded-3xl shadow-md transition-colors duration-300">
+        <div className="relative z-50 flex justify-between items-center mb-6 bg-slate-800 dark:bg-slate-950 p-4 rounded-3xl shadow-md transition-colors duration-300">
           <div>
-            <h1 className="text-xl font-bold text-slate-100">Привет, {profile.full_name}!</h1>
+            <h1 className="text-xl font-bold text-slate-100">Привет, {profile.full_name}! 🎄</h1>
             <p className="text-slate-300 text-sm font-medium">Роль: {profile.role === 'admin' ? 'Родитель' : 'Ребенок'}</p>
           </div>
           <div className="flex gap-2">
@@ -470,23 +501,39 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="flex gap-2 mb-6 overflow-x-auto pb-2 scrollbar-hide">
-          {(['today', 'tomorrow', 'week', 'month', 'year'] as const).map(v => (
-            <button key={v} onClick={() => { playClickSound(); setView(v) }} className={`px-4 py-2 rounded-2xl font-bold whitespace-nowrap transition-transform active:scale-95 ${view === v ? 'bg-slate-800 dark:bg-slate-700 text-white shadow-sm' : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400'}`}>
-              {v === 'today' && 'Сегодня'}
-              {v === 'tomorrow' && 'Завтра'}
-              {v === 'week' && 'Неделя'}
-              {v === 'month' && 'Месяц'}
-              {v === 'year' && 'Год'}
-            </button>
-          ))}
+        <div ref={tabsWrapRef} className="relative mb-6 pt-10">
+          {hatLeft !== null && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 transition-[left] duration-300 ease-out"
+              style={{ left: hatLeft }}
+            >
+              <SantaHat className="ny-hat h-9 w-11 drop-shadow-[0_4px_10px_rgba(220,38,38,0.35)]" />
+            </div>
+          )}
+
+          <div
+            onScroll={placeHat}
+            className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide"
+          >
+            {(['today', 'tomorrow', 'week', 'month', 'year'] as const).map(v => (
+              <button key={v} ref={(el) => { tabRefs.current[v] = el }} onClick={() => { playClickSound(); setView(v) }} className={`px-4 py-2 rounded-2xl font-bold whitespace-nowrap transition-transform active:scale-95 ${view === v ? 'bg-slate-800 dark:bg-slate-700 text-white shadow-sm' : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400'}`}>
+                {v === 'today' && 'Сегодня'}
+                {v === 'tomorrow' && 'Завтра'}
+                {v === 'week' && 'Неделя'}
+                {v === 'month' && 'Месяц'}
+                {v === 'year' && 'Год'}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="space-y-3">
           {filteredEvents.length === 0 ? (
             <div className="text-center text-gray-400 dark:text-slate-500 mt-10 bg-gray-50 dark:bg-slate-800/50 p-6 rounded-3xl border border-dashed border-gray-200 dark:border-slate-700">
-              <p className="text-4xl mb-2">🎉</p>
+              <p className="text-4xl mb-2">❄️</p>
               <p>На этот период событий нет.</p>
+              <p className="text-xs mt-1 opacity-70">Самое время слепить снеговика ☃️</p>
             </div>
           ) : (
             filteredEvents.map((ev, index) => {
@@ -543,13 +590,13 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <button 
+      <button
         onClick={openCreateModal}
-        className="fixed bottom-6 right-6 w-16 h-16 rounded-full bg-lime-300 dark:bg-lime-600 text-lime-900 dark:text-white shadow-xl flex items-center justify-center active:scale-90 transition-transform z-[100]"
+        aria-label="Добавить событие"
+        title="Добавить событие"
+        className="group fixed bottom-6 right-6 z-[100] flex h-16 w-16 items-center justify-center rounded-full border border-white/80 bg-gradient-to-b from-white via-white to-sky-50 shadow-[0_10px_30px_-6px_rgba(14,165,233,0.55),0_0_18px_rgba(125,211,252,0.35)] transition-transform active:scale-90 dark:border-slate-600 dark:from-slate-800 dark:via-slate-800 dark:to-slate-900"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={3} stroke="currentColor" className="w-8 h-8">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-        </svg>
+        <NewYearTree className="h-9 w-9 drop-shadow-[0_2px_4px_rgba(21,128,61,0.35)] transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110" />
       </button>
 
       {isTelegramModalOpen && (

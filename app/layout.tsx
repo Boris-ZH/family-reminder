@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import NewYearGarland from "@/components/new-year/garland";
+import NewYearSnow from "@/components/new-year/snowfall";
 import "./globals.css"; // 👈 Без этой строки стили не работают!
+
+const newYearEffects = process.env.NEXT_PUBLIC_NEWYEAR_EFFECTS !== "off";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,6 +36,13 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+        {/* 🎄 Новогодние эффекты: снег и гирлянда поверх фона, но под модалками */}
+        {newYearEffects && (
+          <>
+            <NewYearSnow />
+            <NewYearGarland />
+          </>
+        )}
         {children}
       </body>
     </html>
